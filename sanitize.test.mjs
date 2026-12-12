@@ -178,6 +178,35 @@ describe("repository intelligence sanitization", () => {
     expect(() => assertSanitizedText(result.text)).not.toThrow();
   });
 
+  it("redacts whole stateless GitHub App installation tokens", () => {
+    // GitHub now mints installation tokens as ghs_<app id>_<JWT>: about 520
+    // characters with two dots. The token is built from parts at run time so
+    // secret scanning doesn't take this fake for a real one.
+    const fill = (seed, length) =>
+      seed.repeat(Math.ceil(length / seed.length)).slice(0, length);
+    const header = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9";
+    const payload = `eyJ${fill("pYxLoAd_Qz-", 330)}`;
+    const signature = fill("SiG-nAtUrE_x", 150);
+    const token = ["ghs", "_1234567_", header, ".", payload, ".", signature].join("");
+
+    for (const input of [
+      `token: ${token}`,
+      `GITHUB_TOKEN=${token}`,
+      `export GH_TOKEN="${token}"`,
+    ]) {
+      const result = sanitizeText(input);
+
+      expect(result.text).not.toContain(header);
+      expect(result.text).not.toContain(payload);
+      expect(result.text).not.toContain(signature);
+      expect(() => assertSanitizedText(result.text)).not.toThrow();
+    }
+
+    expect(sanitizeText(`Rotate ${token}. Then retry.`).text).toBe(
+      "Rotate [REDACTED:github-token]. Then retry.",
+    );
+  });
+
   it("preserves environment-variable references and placeholders", () => {
     const input = [
       "const token = process.env.ACCESS_TOKEN;",
