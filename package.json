@@ -25,7 +25,7 @@
     "verify": "vitest run && node export.mjs --root . --overwrite"
   },
   "devDependencies": {
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12"
   },
   "engines": {
     "node": ">=22"
