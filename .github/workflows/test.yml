@@ -1,0 +1,31 @@
+# Runs the test suite and an export smoke run (npm run verify) on every pull request
+# and on main, so dependency updates are tested before they merge. It uses
+# pull_request, not pull_request_target: it runs the pull request's own code with a
+# read-only token and no secrets, and GitHub's public-repo block on
+# pull_request_target doesn't apply to it.
+name: test
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
